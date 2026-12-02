@@ -1,0 +1,81 @@
+name: Build OpenWrt static binaries
+
+on:
+  push:
+    branches: [ master ]
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  vue:
+    name: Build Vue UI
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/webui/static-vue/package-lock.json
+      - name: Build dist
+        run: |
+          make -f Makefile.webui-vue pack \
+            ROOTDIR="$PWD" BUILDDIR="$PWD/build.linux"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvh-openwrt-vue
+          path: build.linux/webui-vue-*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    name: Build ${{ matrix.arch }}
+    needs: vue
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            platform: linux/amd64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            platform: linux/arm64
+            runner: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Download Vue UI
+        uses: actions/download-artifact@v4
+        with:
+          name: tvh-openwrt-vue
+          path: .vuecache
+      - name: Build static binary
+        env:
+          TARGET: ${{ matrix.arch }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          docker run --rm \
+            --platform "$PLATFORM" \
+            -v "$PWD:/src" \
+            -w /src \
+            -e VUE_FILE_CACHE=/src/.vuecache \
+            alpine:3.22 \
+            sh support/ci-openwrt-build.sh "$TARGET"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvheadend-openwrt-${{ matrix.arch }}
+          path: build.linux/openwrt/tvheadend-openwrt-${{ matrix.arch }}
+          if-no-files-found: error
+      - name: Show result
+        run: ls -lh build.linux/openwrt/

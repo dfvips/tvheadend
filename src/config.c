@@ -1929,6 +1929,10 @@ config_boot
 #endif
   }
   htsmsg_destroy(config2);
+#ifdef TVH_DEFAULT_LANGUAGE_UI
+  if (tvh_str_default(config.language_ui, NULL) == NULL)
+    config.language_ui = tvh_strdup(TVH_DEFAULT_LANGUAGE_UI);
+#endif
   if (tvh_str_default(config.server_name, NULL) == NULL)
     config.server_name = tvh_strdup("Tvheadend");
   if (tvh_str_default(config.realm, NULL) == NULL)
