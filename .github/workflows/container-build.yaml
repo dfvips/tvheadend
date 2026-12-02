@@ -1,14 +1,8 @@
 name: Create and publish Container image
 
 on:
-  push:
-    branches:
-      - master
-    tags:
-      - 'v*'
-  pull_request:
-    branches:
-      - master
+  # Fork: only the OpenWrt single-file workflow builds on push.
+  workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io

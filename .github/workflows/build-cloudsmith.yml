@@ -1,10 +1,7 @@
 name: Build Tvheadend Repo
 
 on:
-  push:
-    branches: [ master ]
-    paths-ignore: '.github'
-  # Allows you to run this workflow manually from the Actions tab
+  # Fork: only the OpenWrt single-file workflow builds on push.
   workflow_dispatch:
 
 env:

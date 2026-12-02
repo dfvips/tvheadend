@@ -1,4 +1,4 @@
-name: Build OpenWrt static binaries
+name: 构建软路由单文件
 
 on:
   push:
@@ -14,68 +14,38 @@ permissions:
   contents: read
 
 jobs:
-  vue:
-    name: Build Vue UI
+  build:
+    name: Build x86_64
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: src/webui/static-vue/package-lock.json
-      - name: Build dist
+      - name: Build Vue UI
         run: |
           make -f Makefile.webui-vue pack \
             ROOTDIR="$PWD" BUILDDIR="$PWD/build.linux"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tvh-openwrt-vue
-          path: build.linux/webui-vue-*.tgz
-          if-no-files-found: error
-          retention-days: 1
-
-  build:
-    name: Build ${{ matrix.arch }}
-    needs: vue
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x86_64
-            platform: linux/amd64
-            runner: ubuntu-26.04
-          - arch: aarch64
-            platform: linux/arm64
-            runner: ubuntu-26.04-arm
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Download Vue UI
-        uses: actions/download-artifact@v4
-        with:
-          name: tvh-openwrt-vue
-          path: .vuecache
+          mkdir -p .vuecache
+          mv build.linux/webui-vue-*.tgz .vuecache/
       - name: Build static binary
-        env:
-          TARGET: ${{ matrix.arch }}
-          PLATFORM: ${{ matrix.platform }}
         run: |
           docker run --rm \
-            --platform "$PLATFORM" \
+            --platform linux/amd64 \
             -v "$PWD:/src" \
             -w /src \
             -e VUE_FILE_CACHE=/src/.vuecache \
             alpine:3.22 \
-            sh support/ci-openwrt-build.sh "$TARGET"
+            sh support/ci-openwrt-build.sh x86_64
       - uses: actions/upload-artifact@v4
         with:
-          name: tvheadend-openwrt-${{ matrix.arch }}
-          path: build.linux/openwrt/tvheadend-openwrt-${{ matrix.arch }}
+          name: tvheadend-openwrt-x86_64
+          path: build.linux/openwrt/tvheadend-openwrt-x86_64
           if-no-files-found: error
       - name: Show result
         run: ls -lh build.linux/openwrt/

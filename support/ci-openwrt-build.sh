@@ -7,14 +7,19 @@
 
 set -eu
 
-TARGET="${1:?usage: $0 <x86_64|aarch64>}"
+# Skip pcloud lookups for the static libraries; the Vue dist is supplied
+# through VUE_FILE_CACHE. pcloud_cache stays enabled because vue_cache
+# requires it at configure time.
+export GITHUB_ACTIONS=true
+
+TARGET="${1:?usage: $0 <arch>}"
 ROOTDIR=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
 JOBS="${JOBS:-$(nproc)}"
 BUILDDIR="${ROOTDIR}/build.linux"
 OUTDIR="${BUILDDIR}/openwrt"
 
 if [ -z "${VUE_FILE_CACHE:-}" ] || [ ! -d "${VUE_FILE_CACHE}" ]; then
-  echo "VUE_FILE_CACHE must point at the downloaded Vue UI artifact" >&2
+  echo "VUE_FILE_CACHE must point at the directory holding the Vue UI tarball" >&2
   exit 1
 fi
 
@@ -106,7 +111,6 @@ export CFLAGS LDFLAGS
   --disable-omx \
   --disable-nvenc \
   --disable-pngquant \
-  --disable-pcloud_cache \
   --disable-ccache \
   --disable-execinfo \
   --python=python3
