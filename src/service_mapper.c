@@ -57,7 +57,7 @@ service_mapper_status ( void )
 void
 service_mapper_start ( const service_mapper_conf_t *conf, htsmsg_t *uuids )
 {
-  int e, tr, qd = 0;
+  int e, qd = 0;
   service_mapper_item_t *smi;
   service_t *s;
   char ubuf[UUID_HEX_SIZE];
@@ -88,19 +88,14 @@ service_mapper_start ( const service_mapper_conf_t *conf, htsmsg_t *uuids )
     service_mapper_stat.total++;
     service_mapper_stat.ignore++;
 
-    /* Disabled */
-    if (!s->s_is_enabled(s, 0)) continue;
+    /* Disabled by the user */
+    if (!s->s_enabled) continue;
     tvhtrace(LS_SERVICE_MAPPER, "  enabled");
 
     /* Get service info */
     tvh_mutex_lock(&s->s_stream_mutex);
     e  = service_is_encrypted(s);
-    tr = service_is_tv(s) || service_is_radio(s);
     tvh_mutex_unlock(&s->s_stream_mutex);
-
-    /* Skip non-TV / Radio */
-    if (!tr) continue;
-    tvhtrace(LS_SERVICE_MAPPER, "  radio or tv");
 
     /* Skip encrypted */
     if (!conf->encrypted && e) continue;
@@ -205,16 +200,16 @@ service_mapper_process
   htsmsg_field_t *f;
   htsmsg_t *m;
 
-  /* Ignore */
+  /* Dropped service (not part of the current service list) */
   if (s->s_status == SERVICE_ZOMBIE) {
     if (!bq)
-      service_mapper_stat.ignore++;
+      service_mapper_stat.total--;
     goto exit;
   }
 
   /* Safety check (in-case something has been mapped manually in the interim) */
   if (!bq && LIST_FIRST(&s->s_channels)) {
-    service_mapper_stat.ignore++;
+    service_mapper_stat.ok++;
     goto exit;
   }
 
