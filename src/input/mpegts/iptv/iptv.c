@@ -1058,6 +1058,33 @@ iptv_network_create_service
     iptv_service_create0((iptv_mux_t*)mm, sid, pmt_pid, NULL, NULL);
 }
 
+static void
+iptv_network_scan_mux_done ( mpegts_mux_t *mm, int result )
+{
+  iptv_mux_t *im = (iptv_mux_t*)mm;
+  iptv_service_t *is;
+  htsmsg_t *conf;
+
+  (void)result;
+
+  if (LIST_FIRST(&mm->mm_services))
+    return;
+  if (im->mm_iptv_svcname == NULL || im->mm_iptv_svcname[0] == '\0')
+    return;
+
+  conf = htsmsg_create_map();
+  htsmsg_add_u32(conf, "sid", 0);
+  htsmsg_add_u32(conf, "dvb_servicetype", 1);
+  is = iptv_service_create0(im, 0, 0, NULL, conf);
+  htsmsg_destroy(conf);
+  if (is) {
+    is->s_components.set_pmt_pid = SERVICE_PMT_AUTO;
+    is->s_verified = 1;
+    is->s_dvb_last_seen = gclk();
+    mpegts_network_bouquet_trigger(mm->mm_network, 0);
+  }
+}
+
 static const idclass_t *
 iptv_network_mux_class ( mpegts_network_t *mm )
 {
@@ -1102,6 +1129,7 @@ iptv_network_create0
   in->mn_bouquet_comment= iptv_network_bouquet_comment;
   in->mn_delete         = iptv_network_delete;
   in->mn_create_service = iptv_network_create_service;
+  in->mn_scan_mux_done  = iptv_network_scan_mux_done;
   in->mn_mux_class      = iptv_network_mux_class;
   in->mn_mux_create2    = iptv_network_create_mux2;
   in->mn_config_save    = iptv_network_config_save;

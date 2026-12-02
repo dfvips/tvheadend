@@ -255,6 +255,10 @@ mpegts_network_scan_mux_done0
     idnode_changed(&mm->mm_id);
   }
 
+  if ((result == MM_SCAN_OK || result == MM_SCAN_PARTIAL) &&
+      mm->mm_network->mn_scan_mux_done)
+    mm->mm_network->mn_scan_mux_done(mm, result);
+
   /* Re-enable? */
   if (weight > 0)
     mpegts_network_scan_queue_add(mm, weight, mm->mm_scan_flags, 10);

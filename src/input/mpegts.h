@@ -364,6 +364,7 @@ struct mpegts_network
   const idclass_t*  (*mn_mux_class)   (mpegts_network_t*);
   mpegts_mux_t *    (*mn_mux_create2) (mpegts_network_t *mn, htsmsg_t *conf);
   void              (*mn_scan)        (mpegts_network_t*);
+  void              (*mn_scan_mux_done) (mpegts_mux_t*, int result);
 
   /*
    * Configuration
