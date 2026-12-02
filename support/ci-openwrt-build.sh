@@ -79,17 +79,12 @@ cd "${ROOTDIR}"
 VUE_HASH=$(make -s -f Makefile.webui-vue source-hash \
   ROOTDIR="${ROOTDIR}" BUILDDIR="${BUILDDIR}")
 if [ ! -f "${VUE_FILE_CACHE}/webui-vue-${VUE_HASH}.tgz" ]; then
-  echo "Missing Vue UI artifact webui-vue-${VUE_HASH}.tgz" >&2
+  echo "Missing Vue UI tarball webui-vue-${VUE_HASH}.tgz" >&2
   exit 1
 fi
 
-# The escaped quotes must reach the compiler: the preprocessor needs a
-# string literal, while the shell and make must not strip the quotes.
-# shellcheck disable=SC2089,SC2090
-CFLAGS="-DTVH_DEFAULT_LANGUAGE_UI=\"chi_CN\""
 LDFLAGS="-static"
-# shellcheck disable=SC2090
-export CFLAGS LDFLAGS
+export LDFLAGS
 
 ./configure \
   --disable-pie \
